@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mines Game - Dynamiczne Saldo</title>
+    <style>
+        :root {
+            --bg-color: #16182c;
+            --panel-color: #202241;
+            --accent-gold: #ffb703;
+            --accent-blue: #3b82f6;
+            --text-main: #ffffff;
+            --green: #2a9d8f;
+            --red: #e63946;
+        }
+
+        * { box-sizing: border-box; font-family: sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .game-wrapper { background-color: var(--panel-color); padding: 25px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        .balance-box {
+            background-color: rgba(255, 183, 3, 0.1);
+            border: 1px solid var(--accent-gold);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--accent-gold);
+            margin-bottom: 20px;
+        }
+
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; transition: 0.2s; }
+        .btn-start { background-color: var(--accent-blue); color: white; }
+        .btn-start:hover { background-color: #2563eb; }
+        .btn-cashout { background-color: var(--green); color: white; display: none; }
+        
+        #grid { display: grid; gap: 8px; margin-top: 20px; grid-template-columns: repeat(5, 1fr); }
+        .cell { background-color: #2c2f5d; aspect-ratio: 1; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: 0.2s; }
+        .cell:hover { background-color: #383c77; }
+        .cell.safe { background-color: var(--green); cursor: default; }
+        .cell.mine { background-color: var(--red); cursor: default; }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <div class="balance-box">
+        SALDO: <span id="balance">50</span>/500
+    </div>
+
+    <input type="number" id="betAmount" value="10" style="width: 100%; padding: 12px; border-radius: 8px; border: none; background: #16182c; color: white; font-size: 16px; text-align: center;">
+    
+    <button class="btn btn-start" id="startBtn" onclick="startGame()">Graj</button>
+    <button class="btn btn-cashout" id="cashoutBtn" onclick="cashout()">Odbierz wygraną</button>
+
+    <div id="grid"></div>
+</div>
+
+<script>
+    let balance = 50;
+    let currentBet = 0;
+    let isGameActive = false;
+    let pendingWin = 0;
+
+    const balanceDisplay = document.getElementById('balance');
+    const grid = document.getElementById('grid');
+    const startBtn = document.getElementById('startBtn');
+    const cashoutBtn = document.getElementById('cashoutBtn');
+
+    function updateDisplay() {
+        balanceDisplay.innerText = balance;
+    }
+
+    function drawGrid() {
+        grid.innerHTML = '';
+        for(let i=0; i<25; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.onclick = () => play(cell);
+            grid.appendChild(cell);
+        }
+    }
+
+    function startGame() {
+        let bet = parseInt(document.getElementById('betAmount').value);
+        if(bet > balance) return alert("Nie masz wystarczająco środków!");
+        if(bet < 1) return alert("Minimalny zakład to 1!");
+        
+        balance -= bet;
+        currentBet = bet;
+        updateDisplay();
+        
+        isGameActive = true;
+        startBtn.style.display = "none";
+        cashoutBtn.style.display = "block";
+        drawGrid();
+    }
+
+    function play(cell) {
+        if(!isGameActive || cell.classList.contains('safe') || cell.classList.contains('mine')) return;
+        
+        // Logika gry: 80% szans na bezpieczne pole
+        if(Math.random() > 0.2) {
+            cell.classList.add('safe');
+            cell.innerText = "💎";
+            pendingWin = Math.floor(currentBet * 1.8);
+            cashoutBtn.innerText = "Odbierz: " + pendingWin;
+        } else {
+            cell.classList.add('mine');
+            cell.innerText = "💣";
+            isGameActive = false;
+            cashoutBtn.style.display = "none";
+            startBtn.style.display = "block";
+            alert("Trafiłeś na minę! Przegrałeś zakład.");
+        }
+    }
+
+    function cashout() {
+        if(!isGameActive) return;
+        balance += pendingWin;
+        updateDisplay();
+        isGameActive = false;
+        cashoutBtn.style.display = "none";
+        startBtn.style.display = "block";
+    }
+
+    drawGrid();
+</script>
+
+</body>
+</html>
